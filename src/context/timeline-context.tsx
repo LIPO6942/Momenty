@@ -19,6 +19,7 @@ import {
 import { categorizeInstant } from '@/ai/flows/categorize-instant-flow';
 import { useAuth } from './auth-context';
 import { getPendingMedia, removeFromQueue } from '@/lib/offline-sync';
+import { syncMomentyPassportToKolYoum } from '@/lib/kol-youm-passport-sync';
 
 
 interface GroupedInstants {
@@ -178,6 +179,7 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
             const loadedEncounters = await getEncounters(user.uid);
             const loadedDishes = await getDishes(user.uid);
             const loadedAccommodations = await getAccommodations(user.uid);
+            const loadedManualLocations = await getManualLocations(user.uid).catch(() => []);
 
             const processedInstants = loadedInstants.map(addRuntimeAttributes);
 
@@ -185,6 +187,13 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
             setEncounters(sortByDateDesc(loadedEncounters));
             setDishes(sortByDateDesc(loadedDishes));
             setAccommodations(sortByDateDesc(loadedAccommodations));
+
+            syncMomentyPassportToKolYoum({
+                userId: user.uid,
+                userEmail: user.email,
+                instants: loadedInstants,
+                manualLocations: loadedManualLocations,
+            });
         };
         loadData();
 
@@ -310,7 +319,18 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
 
         const newId = await saveInstant(user.uid, newInstantForDb);
         const newInstantForState = addRuntimeAttributes({ ...newInstantForDb, id: newId });
-        setInstants(prevInstants => sortByDateDesc([newInstantForState, ...prevInstants]));
+        const nextInstants = sortByDateDesc([newInstantForState, ...instants]);
+        setInstants(nextInstants);
+        getManualLocations(user.uid)
+            .then((manualLocs) =>
+                syncMomentyPassportToKolYoum({
+                    userId: user.uid,
+                    userEmail: user.email,
+                    instants: nextInstants,
+                    manualLocations: manualLocs,
+                })
+            )
+            .catch(() => {});
         return newId;
     };
 

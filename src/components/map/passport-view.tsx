@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
+import { useAuth } from "@/context/auth-context";
+import { syncMomentyPassportToKolYoum } from "@/lib/kol-youm-passport-sync";
 import { 
   X, 
   Utensils, 
@@ -157,6 +159,17 @@ export const PassportView = ({
   accommodations,
   manualLocations 
 }: PassportViewProps) => {
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!user?.email) return;
+    syncMomentyPassportToKolYoum({
+      userId: user.uid,
+      userEmail: user.email,
+      instants,
+      manualLocations,
+    });
+  }, [user?.uid, user?.email, instants, manualLocations]);
 
   const continentStats = useMemo(() => {
     const stats: Record<string, { visited: number; total: number; icon: string }> = {};

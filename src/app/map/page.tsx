@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, getMonth, getYear } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getManualLocations, saveManualLocations, type ManualLocation } from "@/lib/firestore";
+import { syncMomentyPassportToKolYoum } from "@/lib/kol-youm-passport-sync";
 import dynamic from 'next/dynamic';
 import type { LocationWithCoords } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -144,6 +145,12 @@ export default function MapPage() {
         if (!user) return;
         const savedManualLocations = await getManualLocations(user.uid);
         setManualLocations(savedManualLocations);
+        syncMomentyPassportToKolYoum({
+            userId: user.uid,
+            userEmail: user.email,
+            instants,
+            manualLocations: savedManualLocations,
+        });
     };
 
     useEffect(() => {
