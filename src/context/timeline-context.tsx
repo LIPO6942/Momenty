@@ -240,7 +240,7 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
 
     const syncMediaQueue = async () => {
         if (!user || isSyncing || !navigator.onLine) return;
-        
+
         const queue = await getPendingMedia();
         if (queue.length === 0) return;
 
@@ -319,6 +319,7 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
 
         const newId = await saveInstant(user.uid, newInstantForDb);
         const newInstantForState = addRuntimeAttributes({ ...newInstantForDb, id: newId });
+        const nextInstants = sortByDateDesc([newInstantForState, ...prevInstantsSafe(instants, newInstantForState)]);
         const nextInstants = sortByDateDesc([newInstantForState, ...instants]);
         setInstants(nextInstants);
         getManualLocations(user.uid)
@@ -330,7 +331,7 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
                     manualLocations: manualLocs,
                 })
             )
-            .catch(() => {});
+            .catch(() => { });
         return newId;
     };
 
@@ -391,9 +392,9 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
 
         // Auto-sync edits with Kol Youm ONLY if this instant is explicitly a Kharjet outing
         const isKharjetInstant = updatedInstant.category?.includes('Kharjet') ||
-                                 originalInstant.category?.includes('Kharjet') ||
-                                 updatedInstant.title?.includes('Kharjet') ||
-                                 originalInstant.title?.includes('Kharjet');
+            originalInstant.category?.includes('Kharjet') ||
+            updatedInstant.title?.includes('Kharjet') ||
+            originalInstant.title?.includes('Kharjet');
 
         if (isKharjetInstant && user?.email && isOnline) {
             try {
