@@ -319,8 +319,10 @@ export const TimelineProvider = ({ children }: TimelineProviderProps) => {
 
         const newId = await saveInstant(user.uid, newInstantForDb);
         const newInstantForState = addRuntimeAttributes({ ...newInstantForDb, id: newId });
-        const nextInstants = sortByDateDesc([newInstantForState, ...prevInstantsSafe(instants, newInstantForState)]);
-        const nextInstants = sortByDateDesc([newInstantForState, ...instants]);
+        const nextInstants = sortByDateDesc([
+            newInstantForState,
+            ...instants.filter((item) => item.id !== newInstantForState.id),
+        ]);
         setInstants(nextInstants);
         getManualLocations(user.uid)
             .then((manualLocs) =>
